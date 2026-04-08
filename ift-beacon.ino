@@ -11,6 +11,7 @@ const int redLED = A5;
 // =========================
 const int sequenceTones[3] = { 262, 294, 330 };
 const int playerTones[3] = { 523, 587, 659 };
+const int failTone = 150; // <-- ADD THIS
 
 // =========================
 // GAME CONFIG
@@ -189,3 +190,5 @@ void resetGame() {
   sequenceLength = 1;
   speedMultiplier = 1.0;
 }
+
+

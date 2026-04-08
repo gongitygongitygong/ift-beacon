@@ -3,18 +3,19 @@
 // =========================
 const int buzzer = A0;
 const int buttonPins[3] = { A1, A2, A3 };
+const int greenLED = A4;
+const int redLED = A5;
 
 // =========================
 // TONES
 // =========================
-const int sequenceTones[3] = { 262, 330, 392 };
-const int playerTones[3] = { 523, 659, 784 };
-const int failTone = 150;
+const int sequenceTones[3] = { 262, 294, 330 };
+const int playerTones[3] = { 523, 587, 659 };
 
 // =========================
 // GAME CONFIG
 // =========================
-const int maxSequence = 20;
+const int maxSequence = 5; //CHANGE THIS TO MODIFY DIFFICULTY!!!
 int sequence[maxSequence];
 int sequenceLength = 1;
 
@@ -29,16 +30,43 @@ const int excessWait = 500;
 // =========================
 void setup() {
   pinMode(buzzer, OUTPUT);
+  pinMode(greenLED, OUTPUT);
+  pinMode(redLED, OUTPUT);
+
   for (int i = 0; i < 3; i++) {
     pinMode(buttonPins[i], INPUT_PULLUP);
   }
-  randomSeed(analogRead(A4) + millis());
+
+  digitalWrite(greenLED, LOW);
+  digitalWrite(redLED, LOW);
+
+  randomSeed(analogRead(A6) + millis());
 }
 
 // =========================
 // MAIN LOOP
 // =========================
 void loop() {
+
+  // =========================
+  // WIN CONDITION
+  // =========================
+  if (sequenceLength > maxSequence) {
+    digitalWrite(greenLED, HIGH);
+
+    // win chime
+    tone(buzzer, 800, 150);
+    delay(200);
+    tone(buzzer, 1000, 150);
+    delay(200);
+    tone(buzzer, 1200, 300);
+    delay(400);
+
+    noTone(buzzer);
+
+    while (true)
+      ;
+  }
 
   //generate new seq
   sequence[sequenceLength - 1] = random(0, 3);
@@ -65,13 +93,15 @@ void loop() {
     for (int i = 0; i < 3; i++) {
       if (digitalRead(buttonPins[i]) == LOW) {
 
-        // FAIL: play while held
+        // FAIL: play while held + red LED
+        analogWrite(redLED, 128);  // half brightness
         tone(buzzer, failTone);
         while (digitalRead(buttonPins[i]) == LOW)
           ;
         noTone(buzzer);
-        delay(50);
+        analogWrite(redLED, 0);  // off
 
+        delay(50);
         delay(1000);
         resetGame();
         return;
@@ -82,12 +112,16 @@ void loop() {
   // =========================
   // SUCCESS
   // =========================
+  analogWrite(greenLED, 128);  // half brightness
   tone(buzzer, 1000, 200);
   delay(250);
+  analogWrite(greenLED, 0);  // off
 
   if (sequenceLength < maxSequence) {
     sequenceLength++;
-    speedMultiplier *= 0.9;  //increase speed each round
+    speedMultiplier *= 0.95; //CHANGE THIS TO TWEAK HOW FAST GAME SPEEDS UP! MAX 1 MIN 0, HIGHER IS SLOWER, SMALLER IS FASTER!!!
+  } else {
+    sequenceLength++;
   }
 
   delay(200);
@@ -103,18 +137,22 @@ bool getPlayerInput() {
 
     //timeout fail
     if (pressed == -1) {
+      digitalWrite(redLED, HIGH);
       tone(buzzer, failTone);
       delay(400);
       noTone(buzzer);
+      digitalWrite(redLED, LOW);
       return false;
     }
 
     //button fail
     if (pressed != sequence[i]) {
-      tone(buzzer, failTone);  // play while held
+      digitalWrite(redLED, HIGH);
+      tone(buzzer, failTone);
       while (digitalRead(buttonPins[pressed]) == LOW)
         ;
       noTone(buzzer);
+      digitalWrite(redLED, LOW);
       delay(50);
       return false;
     }
@@ -143,9 +181,6 @@ int waitForButton(int maxWait) {
   }
   return -1;
 }
-
-
-
 
 // =========================
 // RESET
